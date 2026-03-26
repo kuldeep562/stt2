@@ -57,25 +57,25 @@ doctor_advice_and_plan · referral_and_redflags · brief_medical_history
                                │
                           POST /analyze        (REST — JSON in, JSON out)
                                │
-                    ┌──────────▼──────────┐
+                    ┌──────────▼──────────────┐
                     │   FastAPI  (port 6001)  │
-                    │  ┌──────────────────┐  │
-                    │  │ POST /analyze    │  │
-                    │  │ WS /stream_...   │  │
-                    │  │ GET /health      │  │
-                    │  │ GET /sessions/   │  │
-                    │  │ GET /events/ (SSE)│  │
-                    │  │ GET /dashboard   │  │
-                    │  └──────────────────┘  │
-                    └──────────┬──────────┘
-                               │
-              ┌─────────────────┼─────────────────┐
-              │                 │                  │
-         ┌────▼────┐    ┌──────▼──────┐   ┌─────▼─────┐
-         │ Ollama  │    │  ICD-10 XML  │   │  faster-  │
-         │(localhost│    │  (in-memory)│   │  whisper  │
-         │ :11434) │    └─────────────┘   │ (subprocess)│
-         └─────────┘                       └────────────┘
+                    │  ┌──────────────────┐   │
+                    │  │ POST /analyze    │   │
+                    │  │ WS /stream_...   │   │
+                    │  │ GET /health      │   │
+                    │  │ GET /sessions/   │   │
+                    │  │ GET /events/(SSE)│   │
+                    │  │ GET /dashboard   │   │
+                    │  └──────────────────┘   │
+                    └────────────┬────────────┘
+                                 │
+              ┌──────────────────┼─────────────────┐
+              │                  │                 │
+         ┌────▼────┐      ┌──────▼──────┐   ┌─────▼──────┐
+         │ Ollama  │      │  ICD-10 XML │   │  faster-   │
+         │localhost│      │ (in-memory) │   │  whisper   │
+         │ :11434) │      └─────────────┘   │(subprocess)│
+         └─────────┘                        └────────────┘
 ```
 
 **Key design decisions:**
