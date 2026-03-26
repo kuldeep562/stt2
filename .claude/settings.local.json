@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -m py_compile app.py)",
+      "Bash(python3 -m py_compile config.py)",
+      "Bash(python3 -m py_compile benchmark_logger.py)",
+      "Bash(python3 -m py_compile benchmark_routes.py)",
+      "Bash(python3 -m py_compile disease_service.py)",
+      "Bash(node --check ui/js/app.js)",
+      "Bash(bash -n start.sh)"
+    ]
+  }
+}

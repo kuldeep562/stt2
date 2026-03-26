@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quick Consultation</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🩺</text></svg>">
+<link rel="stylesheet" href="/ui/css/styles.css">
+<link rel="stylesheet" href="/ui/css/icd_badge_styles.css">
+</head>
+<body>
+
+<!-- ── AI Popup Overlay ── -->
+<div id="aiOverlay" class="ai-overlay hidden">
+  <div class="ai-popup">
+    <div class="ai-popup-header">
+      <span class="ai-popup-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        AI Clinical Assistant
+      </span>
+      <button class="ai-popup-close" onclick="closeAiPopup()">✕</button>
+    </div>
+    <div class="ai-popup-body">
+      <div class="ai-popup-label-row">
+        <label class="ai-popup-label">Enter consultation notes</label>
+        <span id="wordCount" class="word-count">0 words</span>
+      </div>
+      <div style="position:relative;">
+        <textarea id="patientText"
+          placeholder="Patient has hypertension diagnosed 3 years ago and complains of dizziness for 2 days... (Ctrl+Enter to submit)"
+          oninput="handleTyping(); updateWordCount()"
+          onkeyup="handleTyping()"></textarea>
+        <div id="suggestions"></div>
+      </div>
+      <div class="ai-popup-actions">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="micBtn" class="btn-mic" onclick="toggleRecording()" title="Record voice (click to start/stop)">
+            <svg id="micIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <div id="aiStatus" class="ai-status"></div>
+        </div>
+        <button id="submitBtn" class="btn-analyze" onclick="submitData()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Summarize with AI
+        </button>
+      </div>
+    </div>
+    <div class="ai-progress-wrap"><div id="progressBar"></div></div>
+  </div>
+</div>
+
+<!-- ── Main Page ── -->
+<div class="page-wrapper">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Quick Consultation</span>
+      <span class="topbar-badge">OPD</span>
+    </div>
+    <div class="topbar-right">
+      <!-- Provider / Model Selector -->
+      <div class="provider-selector" id="providerSelector">
+        <div class="provider-tabs" id="providerTabs">
+          <button class="provider-tab active" id="tabOllama" onclick="switchProviderTab('ollama')">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            Local
+          </button>
+          <button class="provider-tab" id="tabOpenai" onclick="switchProviderTab('openai')">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            Cloud
+          </button>
+        </div>
+        <!-- Searchable model picker -->
+        <div class="model-picker" id="modelPicker">
+          <button class="model-picker-trigger" id="modelTrigger" onclick="toggleModelPicker(event)" title="Select model">
+            <span id="modelTriggerLabel">Loading…</span>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="model-picker-dropdown hidden" id="modelDropdown">
+            <div class="model-search-wrap">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="modelSearch" class="model-search-input" type="text" placeholder="Search models…" oninput="filterModels(this.value)" autocomplete="off">
+            </div>
+            <ul id="modelList" class="model-list"></ul>
+          </div>
+        </div>
+        <div id="providerStatus" class="provider-status-dot provider-ok"></div>
+      </div>
+
+      <!-- Theme Toggle -->
+      <div class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">
+        <span class="theme-toggle-icon" id="themeIcon">🌙</span>
+        <div class="toggle-track">
+          <div class="toggle-thumb"></div>
+        </div>
+      </div>
+      <button class="btn-icon-topbar" onclick="printConsultation()" title="Print / Export PDF (Ctrl+P)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      </button>
+      <div id="aiState" class="ai-state-idle">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        Idle
+      </div>
+      <button class="btn-ai-trigger" onclick="openAiPopup()" title="AI Assist (Ctrl+Enter)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        AI Assist
+      </button>
+    </div>
+  </div>
+
+  <!-- Patient Demographics Bar -->
+  <div class="patient-bar" id="patientBar">
+    <div class="patient-fields">
+      <div class="patient-field">
+        <label class="patient-label">Patient Name</label>
+        <input type="text" class="patient-input" id="patientName" placeholder="Full name">
+      </div>
+      <div class="patient-field patient-field-sm">
+        <label class="patient-label">Age</label>
+        <input type="number" class="patient-input" id="patientAge" placeholder="—" min="0" max="120">
+      </div>
+      <div class="patient-field patient-field-sm">
+        <label class="patient-label">Gender</label>
+        <select class="patient-input patient-select" id="patientGender">
+          <option value="">—</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="patient-field patient-field-sm">
+        <label class="patient-label">MRN / ID</label>
+        <input type="text" class="patient-input" id="patientMrn" placeholder="Optional">
+      </div>
+      <div class="patient-field patient-field-sm">
+        <label class="patient-label">Visit Date</label>
+        <input type="date" class="patient-input" id="visitDate">
+      </div>
+      <div class="patient-field patient-field-sm">
+        <label class="patient-label">Visit Time</label>
+        <input type="time" class="patient-input" id="visitTime">
+      </div>
+      <div class="patient-field patient-field-sm">
+        <label class="patient-label">Doctor</label>
+        <input type="text" class="patient-input" id="doctorName" placeholder="Dr. —">
+      </div>
+    </div>
+  </div>
+
+  <!-- Vitals -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="drag-handle">⠿</span>
+      <span class="section-title">Vitals</span>
+      <button class="btn-icon-chart" title="Chart">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </button>
+    </div>
+    <div class="vitals-grid">
+      <div class="vital-field"><input type="number" placeholder="Pulse" class="vital-input"><span class="vital-unit">min</span></div>
+      <div class="vital-field"><input type="number" placeholder="SBP" class="vital-input"><span class="vital-unit">mmHg</span></div>
+      <div class="vital-field"><input type="number" placeholder="DBP" class="vital-input"><span class="vital-unit">mmHg</span></div>
+      <div class="vital-field"><input type="number" placeholder="Temp" class="vital-input"><span class="vital-unit">F</span></div>
+      <div class="vital-field"><input type="number" placeholder="RR" class="vital-input"><span class="vital-unit">min</span></div>
+      <div class="vital-field"><input type="number" placeholder="SpO2" class="vital-input"><span class="vital-unit">%</span></div>
+    </div>
+    <div class="vitals-grid">
+      <div class="vital-field"><input type="number" placeholder="Height" class="vital-input" id="heightInput" oninput="calcBmi()"><span class="vital-unit">cm</span></div>
+      <div class="vital-field"><input type="number" placeholder="Weight" class="vital-input" id="weightInput" oninput="calcBmi()"><span class="vital-unit">kg</span></div>
+      <div class="vital-field"><input type="number" placeholder="BMI" class="vital-input bmi-auto" id="bmiInput" readonly></div>
+      <div class="vital-field"><input type="number" placeholder="PEFR" class="vital-input"><span class="vital-unit">L/min</span></div>
+      <div class="vital-field"><input type="number" placeholder="RBS" class="vital-input"><span class="vital-unit">mg/dL</span></div>
+      <div class="vital-field lmp-field">
+        <input type="date" placeholder="LMP" class="vital-input">
+        <span class="vital-unit">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Two-column grid -->
+  <div class="main-grid">
+
+    <!-- LEFT COLUMN -->
+    <div class="col">
+
+      <!-- Chief Complaints -->
+      <div class="section-card" id="card-chief_complaints">
+        <div class="section-header">
+          <span class="drag-handle">⠿</span>
+          <span class="section-title">Chief Complaints</span>
+          <button class="btn-icon-add" onclick="addItem('chief_complaints')">+</button>
+        </div>
+        <div class="section-body">
+          <div id="chief_complaints" class="item-list">
+            <span class="no-records">No records</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="section-card" id="card-history">
+        <div class="section-header">
+          <span class="drag-handle">⠿</span>
+          <span class="section-title">History</span>
+        </div>
+        <div class="section-body">
+          <div id="history" class="item-list">
+            <span class="no-records">No records</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diagnosis -->
+      <div class="section-card" id="card-diagnosis_assessment">
+        <div class="section-header">
+          <span class="drag-handle">⠿</span>
+          <span class="section-title">Diagnosis</span>
+          <button class="btn-icon-add" onclick="addItem('diagnosis_assessment')">+</button>
+        </div>
+        <div class="section-body">
+          <div id="diagnosis_assessment" class="item-list">
+            <span class="no-records">No records</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Advice — dropdown removed -->
+      <div class="section-card" id="card-doctor_advice_and_plan">
+        <div class="section-header">
+          <span class="drag-handle">⠿</span>
+          <span class="section-title">Advice</span>
+          <button class="btn-icon-add" onclick="addItem('doctor_advice_and_plan')">+</button>
+        </div>
+        <div class="section-body">
+          <div id="doctor_advice_and_plan" class="item-list"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="col">
+
+      <!-- Investigation -->
+      <div class="section-card" id="card-investigations">
+        <div class="section-header">
+          <span class="drag-handle">⠿</span>
+          <span class="section-title">Investigation</span>
+          <button class="btn-icon-add" onclick="addItem('investigations')">+</button>
+        </div>
+        <div class="section-body">
+          <div id="investigations" class="item-list">
+            <span class="no-records">No records</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Brief Physical Examination -->
+      <div class="section-card" id="card-physical_examination">
+        <div class="section-header">
+          <span class="drag-handle">⠿</span>
+          <span class="section-title">Brief Physical Examination</span>
+        </div>
+        <div class="section-body">
+          <textarea id="physical_examination" class="exam-textarea" placeholder="Enter examination findings..."></textarea>
+        </div>
+      </div>
+
+      <!-- Medications -->
+      <div class="section-card" id="card-medication_usage_and_compliance">
+        <div class="section-header">
+          <span class="drag-handle">⠿</span>
+          <span class="section-title">Medications</span>
+          <button class="btn-icon-add" onclick="addItem('medication_usage_and_compliance')">+</button>
+        </div>
+        <div class="section-body">
+          <div id="medication_usage_and_compliance" class="item-list">
+            <span class="no-records">No records</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reference -->
+      <div class="section-card" id="card-referral_and_redflags">
+        <div class="section-header">
+          <span class="drag-handle">⠿</span>
+          <span class="section-title">Reference</span>
+          <button class="btn-icon-add" onclick="addItem('referral_and_redflags')">+</button>
+        </div>
+        <div class="section-body">
+          <div class="reference-sub">
+            <span class="reference-sub-title">Consulting</span>
+            <div id="referral_consulting" class="item-list sub-list">
+              <span class="no-records">No records</span>
+            </div>
+          </div>
+          <div class="reference-sub" style="margin-top:10px;">
+            <span class="reference-sub-title">Admission</span>
+            <div id="referral_and_redflags" class="item-list sub-list">
+              <span class="no-records">No records</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ── Queue status toast ── -->
+<div id="queueToast" class="queue-toast hidden">
+  <svg class="queue-toast-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+  <span class="queue-toast-text">In queue — <span class="queue-toast-pos" id="queuePos">0</span> ahead</span>
+</div>
+
+<script src="/ui/js/app.js"></script>
+<script>
+// ── Theme toggle ──────────────────────────────────────────────
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const next   = isDark ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  document.getElementById("themeIcon").textContent = next === "dark" ? "☀️" : "🌙";
+  localStorage.setItem("theme", next);
+}
+(function() {
+  const saved = localStorage.getItem("theme") || "light";
+  if (saved === "dark") {
+    document.documentElement.setAttribute("data-theme", "dark");
+    document.getElementById("themeIcon").textContent = "☀️";
+  }
+})();
+
+// ── Set today's date and current time on load ─────────────────
+(function() {
+  const now = new Date();
+  const dateEl = document.getElementById("visitDate");
+  const timeEl = document.getElementById("visitTime");
+  if (dateEl) dateEl.value = now.toISOString().split("T")[0];
+  if (timeEl) timeEl.value = now.toTimeString().slice(0,5);
+})();
+
+// ── Word count ────────────────────────────────────────────────
+const MAX_WORDS = 3000;
+function updateWordCount() {
+  const text  = document.getElementById("patientText").value.trim();
+  const count = text ? text.split(/\s+/).length : 0;
+  const el    = document.getElementById("wordCount");
+  if (!el) return;
+  el.textContent = `${count.toLocaleString()} word${count !== 1 ? "s" : ""}`;
+  el.classList.toggle("over-limit", count > MAX_WORDS);
+}
+
+// ── Print / Export PDF ────────────────────────────────────────
+function printConsultation() {
+  window.print();
+}
+
+// ── Keyboard shortcuts ────────────────────────────────────────
+document.addEventListener("keydown", e => {
+  // Ctrl+Enter — open AI popup (or submit if popup already open)
+  if (e.ctrlKey && e.key === "Enter") {
+    const overlay = document.getElementById("aiOverlay");
+    if (overlay.classList.contains("hidden")) {
+      openAiPopup();
+    } else {
+      submitData();
+    }
+    e.preventDefault();
+  }
+  // Escape — close popup
+  if (e.key === "Escape") {
+    const overlay = document.getElementById("aiOverlay");
+    if (!overlay.classList.contains("hidden")) closeAiPopup();
+  }
+});
+
+// ── Voice recording (MediaRecorder → Whisper) ─────────────────
+let _mediaRecorder = null;
+let _audioChunks   = [];
+let _isRecording   = false;
+
+async function toggleRecording() {
+  if (_isRecording) {
+    _stopRecording();
+  } else {
+    await _startRecording();
+  }
+}
+
+async function _startRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    _audioChunks = [];
+    // Prefer audio/wav so soundfile can read it directly on the backend.
+    // Fall back to audio/webm if wav is not supported by this browser.
+    const mimeType = MediaRecorder.isTypeSupported("audio/wav") ? "audio/wav" : "audio/webm";
+    _mediaRecorder = new MediaRecorder(stream, { mimeType });
+
+    _mediaRecorder.ondataavailable = e => { if (e.data.size > 0) _audioChunks.push(e.data); };
+    _mediaRecorder.onstop = _onRecordingStop;
+
+    _mediaRecorder.start();
+    _isRecording = true;
+
+    const btn  = document.getElementById("micBtn");
+    const icon = document.getElementById("micIcon");
+    btn.classList.add("recording");
+    btn.title = "Recording… click to stop";
+    icon.innerHTML = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
+    document.getElementById("aiStatus").textContent = "🎙 Recording…";
+  } catch (err) {
+    alert("Microphone access denied. Please allow microphone permission and try again.");
+  }
+}
+
+function _stopRecording() {
+  if (_mediaRecorder && _mediaRecorder.state !== "inactive") {
+    _mediaRecorder.stop();
+    _mediaRecorder.stream.getTracks().forEach(t => t.stop());
+  }
+  _isRecording = false;
+  const btn  = document.getElementById("micBtn");
+  const icon = document.getElementById("micIcon");
+  btn.classList.remove("recording");
+  btn.title = "Record voice";
+  icon.innerHTML = '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>';
+  document.getElementById("aiStatus").textContent = "Processing audio…";
+}
+
+async function _onRecordingStop() {
+  const mimeType = MediaRecorder.isTypeSupported("audio/wav") ? "audio/wav" : "audio/webm";
+  const blob = new Blob(_audioChunks, { type: mimeType });
+  const ext  = mimeType === "audio/wav" ? "wav" : "webm";
+  const formData = new FormData();
+  formData.append("file", blob, `recording.${ext}`);
+  formData.append("mime_type", mimeType);
+
+  try {
+    const resp = await fetch("/transcribe", { method: "POST", body: formData });
+    if (resp.ok) {
+      const data = await resp.json();
+      const transcript = data.text || data.transcript || "";
+      if (transcript.trim()) {
+        const ta = document.getElementById("patientText");
+        ta.value = (ta.value ? ta.value + "\n" : "") + transcript.trim();
+        updateWordCount();
+        document.getElementById("aiStatus").textContent = "✓ Transcription complete";
+      } else {
+        document.getElementById("aiStatus").textContent = "No speech detected";
+      }
+    } else {
+      document.getElementById("aiStatus").textContent = "Transcription failed";
+    }
+  } catch (err) {
+    document.getElementById("aiStatus").textContent = "Transcription error";
+    console.error("Transcription error:", err);
+  }
+}
+</script>
+</body>
+</html>

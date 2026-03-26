@@ -1,0 +1,47 @@
+# =============================================================================
+# Clinical Consultation Extraction Backend v2 — Python dependencies
+#
+# Install:
+#   pip install -r requirements.txt
+#
+# CUDA (RTX 3060 / GPU):
+#   pip install torch --index-url https://download.pytorch.org/whl/cu121
+#
+# CPU only:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# =============================================================================
+
+# Web framework
+fastapi>=0.111.0,<0.120.0
+uvicorn[standard]>=0.29.0,<0.35.0
+
+# Async HTTP
+aiohttp>=3.9.0,<4.0.0
+httpx>=0.27.0,<0.29.0
+
+# Speech-to-text (Whisper)
+faster-whisper>=1.0.0,<2.0.0
+webrtcvad>=2.0.10
+soundfile>=0.12.0
+pydub>=0.25.0          # audio format conversion (webm → wav via MediaRecorder fallback)
+
+# Deep-learning runtime (see header — install GPU or CPU variant first)
+torch>=2.2.0
+
+# NumPy 1.x required — faster-whisper CTranslate2 compiled against 1.x ABI
+numpy>=1.24.0,<2.0.0
+
+# Config
+python-dotenv>=1.0.0,<2.0.0
+
+# Structured JSON logging (optional)
+python-json-logger>=2.0.7,<3.0.0
+
+# Rate limiting (production)
+slowapi>=0.1.9,<1.0.0
+
+# Form/file upload (FastAPI multipart support)
+python-multipart>=0.0.9
+
+# pkg_resources (required by webrtcvad — do not upgrade beyond 69.x)
+setuptools>=65.0,<70

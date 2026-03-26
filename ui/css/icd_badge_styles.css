@@ -1,0 +1,76 @@
+/* =====================================================
+   ICD CODE BADGE SYSTEM
+   Add these styles to your existing styles.css
+   ===================================================== */
+
+/* ── Badge on chip ─────────────────────────────────── */
+.icd-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #e0f2fe;          /* light blue — ICD color */
+  color: #0369a1;               /* blue-700 */
+  font-size: 10px;
+  font-weight: 600;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  border: 1px solid #bae6fd;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.icd-badge:hover {
+  background: #0369a1;
+  color: #fff;
+  border-color: #0369a1;
+}
+
+/* ── Tooltip popup ─────────────────────────────────── */
+.icd-tooltip-popup {
+  position: fixed;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  background: #1e293b;          /* slate-800 */
+  color: #f1f5f9;               /* slate-100 */
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  max-width: 280px;
+  pointer-events: none;
+  animation: icdFadeIn 0.12s ease;
+}
+
+.icd-tooltip-code {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  color: #7dd3fc;               /* sky-300 */
+  letter-spacing: 0.05em;
+}
+
+.icd-tooltip-name {
+  font-size: 12px;
+  font-weight: 400;
+  color: #e2e8f0;               /* slate-200 */
+  line-height: 1.4;
+}
+
+@keyframes icdFadeIn {
+  from { opacity: 0; transform: translateY(-3px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+
+/* ── Chip layout adjustment ────────────────────────── */
+/* Ensure chips with ICD badge don't overflow */
+.item-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+}

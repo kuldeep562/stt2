@@ -1,0 +1,51 @@
+# Environment and secrets
+.env
+.env.local
+.env.production
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.eggs/
+
+# Logs
+*.log
+logs/
+performance_metrics.jsonl
+
+# ICD-10 data (download from https://www.who.int/standards/classifications/classification-of-diseases)
+icd102019en.xml
+
+# Runtime data (auto-created)
+retraining_data/
+feedback_data/
+benchmarks/          # uncomment if you want to version-control benchmarks
+# benchmarks/
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# Temporary
+*.tmp
+*.bak
